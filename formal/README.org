@@ -1,0 +1,76 @@
+#+TITLE: Formal verification — overlay states & CSA routine
+#+OPTIONS: toc:nil num:nil
+
+Can the overlay's key states be verified — and can we simulate what a CSA
+(customer-service agent) does during routine record management? Yes. This
+directory carries a machine-checked model.
+
+* Tooling — what fits where
+
+| Concern                                                        | Tool          | Why                                                        |
+|---------------------------------------------------------------+---------------+-----------------------------------------------------------|
+| Interaction *state machine* + CSA routine + temporal claims   | *TLA+ / TLC*  | temporal logic + exhaustive model checking of interleavings |
+| Pure functions (fuzzy score, frecency decay, key handling)    | Dafny         | pre/postconditions, SMT-discharged per function            |
+| Machine-checked *proofs* (unbounded, not just bounded check)  | Lean 4        | theorems instead of finite model checking                  |
+
+The overlay's *status/states* question is a temporal one — "from any state can a
+CSA always get back to idle?", "is a stale response ever rendered?", "does every
+panel carry provenance?". That is TLA+'s home. The pure helpers (the subsequence
+scorer, the recency-decayed frecency) are value functions — Dafny/Lean territory.
+
+* The model — =OverlayStates.tla=
+
+States: =Closed → Command → Lookup → Record=. A CSA drives it: open (⌘J), select
+a lookup, type a query (a debounced, seq-tagged request), await the response,
+open a record, escape, close. Responses may arrive out of order relative to
+keystrokes — modeled explicitly (=RespondFresh= vs =RespondStale=).
+
+*Simulating the CSA is the model check itself.* TLC explores every interleaving
+of every CSA action against every possible response ordering. There is no
+separate "simulation" — the reachable state graph *is* the set of all routines.
+
+* Invariants (encode the spec's obligations)
+
+- =Inv_Provenance= — any non-empty panel carries a governance tuple. (§Instrumentation, F5: "never bare data.")
+- =Inv_Credential= — no lookup is issued without a presence credential. (F4.)
+- =Inv_MonotoneSeq= — a rendered result's token never exceeds the live token; with the =RespondStale= drop, no superseded response reaches the panel.
+- =Inv_JumpCorrect= — an opened record is the one the CSA searched for.
+- =Live_Returnable= (temporal) — =(mode # "Closed") ~> (mode = "Closed")=: Esc always gets you home. Proven under strong fairness on the escape/close transitions.
+
+* Results (TLC, checked)
+
+| Configuration                          | Outcome                                                              |
+|----------------------------------------+---------------------------------------------------------------------|
+| =Backend = "Live"=, =Bearer = TRUE=    | *All invariants + liveness hold.* 476 distinct reachable states.    |
+| =Backend = "Stateless"= (Prism mock)   | *=Inv_JumpCorrect= REFUTED* — 6-state counterexample: type a query, the mock renders a *different* record, the CSA opens the wrong one. |
+
+The refutation is fixture *F3* made formal: against a stateless backend the
+overlay's core promise ("jump to *this* record") is not just untested — it is
+*provably* unattainable. Against a live contract it is a theorem. This is the
+exact supported/unsupported boundary the product sells, discharged by a checker.
+
+* Run it
+
+#+begin_src bash
+cd formal
+java -cp tla2tools.jar tlc2.TLC -config OverlayStates.cfg            OverlayStates.tla  # supported: passes
+java -cp tla2tools.jar tlc2.TLC -config OverlayStates_Stateless.cfg  OverlayStates.tla  # boundary: refutes Inv_JumpCorrect
+#+end_src
+
+(Grab =tla2tools.jar= from the TLA+ releases; any Java 11+ runs it.)
+
+* Dafny / Lean — the pure functions (sketch, not yet discharged)
+
+The scorer's contract, the natural next artifact, in Dafny shape:
+
+#+begin_src dafny
+// A full subsequence match scores >= 0; a non-match scores exactly -1;
+// scoring is total and deterministic.
+function Score(hay: seq<char>, needle: seq<char>): int
+  ensures IsSubsequence(needle, hay)  ==> Score(hay, needle) >= 0
+  ensures !IsSubsequence(needle, hay) ==> Score(hay, needle) == -1
+#+end_src
+
+Lean 4 would host the same as theorems if you want unbounded proof rather than
+bounded model checking — e.g. that frecency is monotone in recency and
+non-negative. Deferred until the state model has earned it.

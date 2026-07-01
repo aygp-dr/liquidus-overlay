@@ -5,3 +5,6 @@ harness/public/registry.json
 .DS_Store
 npm-debug.log*
 *.log
+formal/states/
+formal/*.old
+formal/MC*

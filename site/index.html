@@ -123,12 +123,12 @@
       <!-- HERO -->
       <div class="hero">
         <div>
-          <div class="eyebrow">Command overlay · Solidus admin</div>
-          <h1>Everything in the admin, <em>one keystroke</em> away.</h1>
-          <p>liquidus drops a ⌘J command palette over your Solidus admin — find any order, product, or customer and act, without the menu. Pinned to one contract version.</p>
+          <div class="eyebrow">Specified command surface · Solidus admin</div>
+          <h1>One keystroke. A <em>specified</em> command surface.</h1>
+          <p>liquidus is a ⌘J command surface over the Solidus admin — derived from the API specification, refined against one pinned contract. Its states are modeled in TLA+ and checked.</p>
           <div class="actions">
             <a class="btn primary" href="#install">Install</a>
-            <a class="btn" href="#boundary">The boundary →</a>
+            <a class="btn" href="#verify">The specification →</a>
           </div>
         </div>
 
@@ -165,7 +165,7 @@
       <section class="sec">
         <p class="sec-label">What it does</p>
         <h2>Type. Match. Jump.</h2>
-        <p class="say">The command surface is derived mechanically from the Solidus OpenAPI contract — every resource tag becomes a command, no hand-curated menu. Record lookups hit your admin's own API; every result panel is stamped with where it came from.</p>
+        <p class="say">The command surface is derived mechanically from the Solidus OpenAPI specification — every resource tag is a command, no hand-curated menu. Lookups are issued against the admin's own contract endpoints; every rendered panel carries a governance tuple.</p>
         <div class="palette" aria-hidden="true">
           <div class="q"><span class="c">›</span> ord</div>
           <ul>
@@ -179,21 +179,46 @@
 
       <!-- THE BOUNDARY -->
       <section class="sec" id="boundary">
-        <p class="sec-label">The boundary</p>
-        <h2>Pinned to a phase, not a promise.</h2>
-        <p class="say" style="margin-bottom:30px">A Solidus admin's DOM and API will change shape over time — that's a phase change, not a bug. liquidus supports exactly the contract it was cut against. No autoupdate, no silent breakage. When Solidus crosses the line, we cut a new build; your version stays solid.</p>
+        <p class="sec-label">The contract</p>
+        <h2>Refined against one contract.</h2>
+        <p class="say" style="margin-bottom:30px">The overlay refines a single pinned contract — Solidus OpenAPI <code style="font-family:var(--mono);color:var(--ink)">acd092fc90</code>. Within it, every state is specified and its invariants are machine-checked. Outside it, behavior is undefined by construction — not silently wrong. A changed contract is re-specified against its SHA.</p>
         <div class="matrix">
           <div class="tier solid">
-            <div class="phase">Solid<small>supported</small></div>
-            <p class="desc">The contract this build was cut against — <code>Solidus OAS acd092fc90</code>. Frozen and tested. This is what you run.</p>
+            <div class="phase">Within spec<small>supported</small></div>
+            <p class="desc">The pinned contract <code>acd092fc90</code>. States defined; invariants checked with TLC. This is what you run.</p>
           </div>
           <div class="tier mushy">
-            <div class="phase">Two-phase<small>degrades</small></div>
-            <p class="desc">Additive drift — new optional fields, extra endpoints. Still runs, unverified. Commands that don't exist simply don't appear; nothing crashes.</p>
+            <div class="phase">Extension<small>degrades</small></div>
+            <p class="desc">Conservative, additive drift — new optional fields. The specification still holds, unverified. Absent commands don't render; nothing faults.</p>
           </div>
           <div class="tier molten">
-            <div class="phase">Molten<small>unsupported</small></div>
-            <p class="desc">A changed contract shape — renamed or removed fields, a new auth scheme. Out of scope by design. Get the build cut for that SHA instead of hoping this one still fits.</p>
+            <div class="phase">Outside spec<small>undefined</small></div>
+            <p class="desc">A changed contract shape — renamed or removed fields, a new security scheme. Behavior undefined. Re-specify against the new SHA rather than assume this build still fits.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VERIFICATION -->
+      <section class="sec" id="verify">
+        <p class="sec-label">Verification</p>
+        <h2>The states are checked, not asserted.</h2>
+        <p class="say" style="margin-bottom:28px">The overlay's state machine and a CSA's routine — open, type, await a response, open a record, escape, close — are modeled in TLA+. TLC explores every interleaving (476 reachable states in the supported configuration) and verifies the following over all of them.</p>
+        <div class="matrix">
+          <div class="tier solid">
+            <div class="phase">Provenance<small>invariant</small></div>
+            <p class="desc">Every non-empty panel carries a governance tuple — source, spec SHA, backend. Never bare data.</p>
+          </div>
+          <div class="tier solid">
+            <div class="phase">Credential<small>invariant</small></div>
+            <p class="desc">No lookup is issued without a presence credential. Absent it, the contract answers 401 and nothing is requested.</p>
+          </div>
+          <div class="tier solid">
+            <div class="phase">Returnable<small>liveness</small></div>
+            <p class="desc">From any state, Esc returns to idle — proven under fair scheduling of the escape transitions.</p>
+          </div>
+          <div class="tier molten">
+            <div class="phase">Jump-correct<small>the boundary</small></div>
+            <p class="desc">An opened record is the one searched for. A theorem against a live contract; against a stateless mock TLC returns a counterexample — the supported boundary, discharged by a checker.</p>
           </div>
         </div>
       </section>
