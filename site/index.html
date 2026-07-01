@@ -136,27 +136,27 @@
         <svg class="diagram" viewBox="0 0 400 300" role="img"
              aria-label="A binary phase diagram. The molten region above the liquidus curve is unsupported; the two-phase lens between the curves degrades; the solid region below the solidus curve is supported. A marked point sits in the solid region, labelled pinned and supported.">
           <!-- region fills -->
-          <path d="M40,20 H360 V180 Q200,30 40,60 Z" fill="var(--molten)" opacity="0.08" />
-          <path d="M40,60 Q200,30 360,180 Q200,110 40,60 Z" fill="var(--copper)" opacity="0.10" />
-          <path d="M40,60 Q200,110 360,180 V280 H40 Z" fill="var(--steel)" opacity="0.09" />
+          <path d="M40,20 H360 V182 Q200,22 40,58 Z" fill="var(--molten)" opacity="0.08" />
+          <path d="M40,58 Q200,22 360,182 Q200,128 40,58 Z" fill="var(--copper)" opacity="0.11" />
+          <path d="M40,58 Q200,128 360,182 V280 H40 Z" fill="var(--steel)" opacity="0.09" />
           <!-- axes -->
           <line x1="40" y1="20" x2="40" y2="280" stroke="var(--rule)" />
           <line x1="40" y1="280" x2="368" y2="280" stroke="var(--rule)" />
-          <text x="46" y="16">T · contract change ↑</text>
+          <text x="46" y="15">T · contract change ↑</text>
           <text x="300" y="294">spec drift →</text>
-          <!-- region labels -->
-          <text class="region" x="150" y="40" fill="var(--molten)">LIQUID · unsupported</text>
-          <text class="region" x="150" y="95" fill="var(--copper)">two-phase · degrades</text>
-          <text class="region" x="150" y="240" fill="var(--steel)">SOLID · supported</text>
+          <!-- region labels, clear of the curves -->
+          <text class="region" x="150" y="42" fill="var(--molten)">LIQUID · unsupported</text>
+          <text class="region" x="162" y="86" fill="var(--copper)">two-phase · degrades</text>
+          <text class="region" x="64" y="256" fill="var(--steel)">SOLID · supported</text>
           <!-- curves -->
-          <path class="curve liquidus" d="M40,60 Q200,30 360,180" />
-          <path class="curve solidus"  d="M40,60 Q200,110 360,180" />
+          <path class="curve liquidus" d="M40,58 Q200,22 360,182" />
+          <path class="curve solidus"  d="M40,58 Q200,128 360,182" />
           <!-- you-are-here pin, in the solid region -->
           <g class="youpin">
             <line x1="215" y1="20" x2="215" y2="280" stroke="var(--muted)" stroke-dasharray="3 4" opacity="0.5" />
-            <circle cx="215" cy="222" r="5.5" fill="var(--steel)" stroke="var(--graphite)" stroke-width="2" />
-            <text x="224" y="219" fill="var(--ink)">your build</text>
-            <text x="224" y="231">acd092fc90 · supported</text>
+            <circle cx="215" cy="208" r="5.5" fill="var(--steel)" stroke="var(--graphite)" stroke-width="2" />
+            <text x="225" y="205" fill="var(--ink)">your build</text>
+            <text x="225" y="217">acd092fc90 · supported</text>
           </g>
         </svg>
       </div>
@@ -207,9 +207,8 @@
           <div>
             <p class="cap">— inject after &lt;body&gt;</p>
             <pre><span class="c">&lt;!-- your Solidus admin layout --&gt;</span>
-&lt;script&gt;window.LIQUIDUS_OVERLAY={backend:"live"}&lt;/script&gt;
-&lt;script src="https://<b>your-overlay</b>.workers.dev
-             /overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
+&lt;script&gt;window.LIQUIDUS_OVERLAY = { backend: "live" }&lt;/script&gt;
+&lt;script src="https://<b>your-overlay</b>.workers.dev/overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
           </div>
           <div>
             <p class="cap">— or paste in the console</p>
