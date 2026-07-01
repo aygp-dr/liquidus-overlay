@@ -4,119 +4,226 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>liquidus — the ⌘J command overlay for Solidus admins</title>
-    <meta name="description" content="A pure third-party command overlay for the Solidus admin. Press Cmd/Ctrl-J, jump to any record, act — without touching the menu. Commands derived mechanically from the Solidus OpenAPI contract." />
+    <meta name="description" content="A command palette for the Solidus admin. Press ⌘J, jump to any record, act — no menu. Pinned to one contract version, and honest about it: when the DOM/API changes shape, we cut a new build." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <style>
       :root {
-        --bg: #0c0e12; --panel: #14171e; --ink: #e9ecf2; --muted: #8b93a3;
-        --line: #232733; --molten: #f59e0b; --solid: #4f7cff; --ok: #34d399;
-        --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+        --graphite: #0b0e14; --panel: #11151f; --ink: #e9ecf4; --muted: #8a93a6;
+        --steel: #7aa2f7; --molten: #ff9d4d; --copper: #d0876b; --rule: #1b2130;
+        --disp: "Space Grotesk", system-ui, sans-serif;
+        --body: "IBM Plex Sans", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
       }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
-      body { margin: 0; background: var(--bg); color: var(--ink);
-        font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-      .wrap { max-width: 900px; margin: 0 auto; padding: 0 24px; }
-      /* the liquidus line: molten -> solid, the signature motif */
-      .phaseline { height: 3px; background: linear-gradient(90deg, var(--molten), var(--solid)); }
+      body { margin: 0; background: var(--graphite); color: var(--ink); font-family: var(--body);
+        font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+      a { color: var(--steel); text-decoration: none; }
+      :focus-visible { outline: 2px solid var(--steel); outline-offset: 3px; border-radius: 4px; }
 
-      header { padding: 90px 0 40px; }
-      .kicker { font: 12px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
-      h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.02; margin: 18px 0 0; letter-spacing: -0.02em; }
-      h1 .slash { background: linear-gradient(90deg, var(--molten), var(--solid)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-      .lede { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); max-width: 40ch; margin: 22px 0 0; }
-      .cta { margin-top: 34px; display: flex; gap: 12px; flex-wrap: wrap; }
-      .key { display: inline-flex; align-items: center; gap: 8px; background: var(--panel);
-        border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font: 14px var(--mono); }
-      kbd { font: 13px var(--mono); background: #1e222c; border: 1px solid var(--line);
-        border-bottom-width: 2px; border-radius: 6px; padding: 2px 8px; }
+      /* top bar */
+      .bar { display: flex; align-items: center; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--rule);
+        font-family: var(--mono); font-size: 13px; }
+      .bar .mark { font-family: var(--disp); font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+      .bar .mark .sol { color: var(--molten); }
+      .bar .pin { color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 4px 11px; }
+      .bar .pin b { color: var(--steel); font-weight: 500; }
+      .bar .spacer { margin-left: auto; }
+      kbd { font-family: var(--mono); font-size: 12px; background: #171c28; border: 1px solid var(--rule);
+        border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; color: var(--ink); }
 
-      /* mock palette illustration */
-      .demo { margin: 40px auto 0; max-width: 560px; background: var(--panel);
-        border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
-      .demo .q { padding: 16px 18px; font: 17px var(--mono); color: var(--ink); border-bottom: 1px solid var(--line); }
-      .demo .q .caret { color: var(--molten); }
-      .demo ul { list-style: none; margin: 0; padding: 8px; }
-      .demo li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; }
-      .demo li.on { background: rgba(79,124,255,.14); }
-      .tag { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
-        background: #1e222c; border-radius: 5px; padding: 2px 7px; }
-      .demo li .t { flex: 1; }
-      .demo li .s { color: var(--muted); font: 13px var(--mono); }
-      .demo .foot { border-top: 1px solid var(--line); padding: 8px 14px; font: 11px var(--mono); color: var(--muted); }
-      .demo .foot b { color: var(--ok); }
+      /* hero */
+      .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 76px 0 64px; }
+      .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+      .hero h1 { font-family: var(--disp); font-weight: 700; font-size: clamp(40px, 5.6vw, 62px); line-height: 1.02;
+        letter-spacing: -.025em; margin: 20px 0 0; }
+      .hero h1 em { font-style: normal; background: linear-gradient(96deg, var(--molten), var(--steel));
+        -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .hero p { color: var(--muted); font-size: 19px; max-width: 46ch; margin: 22px 0 0; }
+      .actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+      .btn { font-family: var(--mono); font-size: 14px; padding: 12px 18px; border-radius: 10px; cursor: pointer;
+        border: 1px solid var(--rule); background: var(--panel); color: var(--ink); }
+      .btn.primary { background: var(--ink); color: #0a0d12; border-color: var(--ink); font-weight: 500; }
 
-      section { padding: 56px 0; border-top: 1px solid var(--line); }
-      h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 22px; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
-      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
-      .card h3 { margin: 0 0 8px; font-size: 17px; }
-      .card p { margin: 0; color: var(--muted); font-size: 15px; }
+      /* phase diagram */
+      .diagram { width: 100%; height: auto; }
+      .diagram text { font-family: var(--mono); fill: var(--muted); font-size: 9px; }
+      .diagram .region { font-size: 10px; letter-spacing: .04em; }
+      .curve { fill: none; stroke-width: 2.5; stroke-linecap: round;
+        stroke-dasharray: 620; stroke-dashoffset: 620; animation: draw 1.4s .2s ease forwards; }
+      .curve.solidus { stroke: var(--steel); }
+      .curve.liquidus { stroke: var(--molten); animation-delay: .35s; }
+      .youpin { opacity: 0; animation: fadept .6s 1.5s ease forwards; }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      @keyframes fadept { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .curve { animation: none; stroke-dashoffset: 0; } .youpin { animation: none; opacity: 1; }
+      }
 
-      pre { background: #0a0c10; border: 1px solid var(--line); border-radius: 12px; padding: 18px;
-        overflow-x: auto; font: 13px/1.6 var(--mono); color: #cdd3df; }
-      pre .c { color: #5b6472; }
-      .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-      .pill { font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
-      .pill.sel { color: var(--ink); border-color: var(--solid); }
-      footer { padding: 50px 0 80px; color: var(--muted); font: 13px var(--mono); }
-      a { color: var(--solid); }
+      /* generic section */
+      .sec { padding: 64px 0; border-top: 1px solid var(--rule); }
+      .sec-label { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+        color: var(--muted); margin: 0 0 26px; }
+      .sec h2 { font-family: var(--disp); font-weight: 600; font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -.02em; margin: 0 0 14px; }
+      .sec .say { color: var(--muted); max-width: 60ch; margin: 0; }
+
+      /* palette demo */
+      .palette { margin: 30px auto 0; max-width: 540px; background: var(--panel); border: 1px solid var(--rule);
+        border-radius: 14px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+      .palette .q { padding: 15px 18px; font-family: var(--mono); font-size: 16px; border-bottom: 1px solid var(--rule); }
+      .palette .q .c { color: var(--molten); }
+      .palette ul { list-style: none; margin: 0; padding: 8px; }
+      .palette li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 15px; }
+      .palette li.on { background: rgba(122,162,247,.14); }
+      .palette li .tag { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+        color: var(--muted); background: #171c28; border-radius: 5px; padding: 2px 7px; }
+      .palette li .t { flex: 1; } .palette li .s { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+      .palette .prov { border-top: 1px solid var(--rule); padding: 8px 14px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+      .palette .prov b { color: var(--steel); font-weight: 500; }
+
+      /* support matrix — three phase tiers */
+      .matrix { display: grid; gap: 14px; margin-top: 6px; }
+      .tier { display: grid; grid-template-columns: 132px 1fr; gap: 20px; align-items: start;
+        border: 1px solid var(--rule); border-left-width: 3px; border-radius: 12px; padding: 18px 20px; background: var(--panel); }
+      .tier .phase { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+      .tier .phase small { display: block; color: var(--muted); text-transform: none; letter-spacing: 0; margin-top: 4px; font-size: 12px; }
+      .tier .desc { margin: 0; font-size: 15px; } .tier .desc code { font-family: var(--mono); font-size: 13px; color: var(--ink); background: #171c28; padding: 1px 6px; border-radius: 5px; }
+      .tier.solid { border-left-color: var(--steel); } .tier.solid .phase { color: var(--steel); }
+      .tier.mushy { border-left-color: var(--copper); } .tier.mushy .phase { color: var(--copper); }
+      .tier.molten { border-left-color: var(--molten); } .tier.molten .phase { color: var(--molten); }
+
+      /* install */
+      pre { background: #070a0f; border: 1px solid var(--rule); border-radius: 12px; padding: 18px; overflow-x: auto;
+        font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #ccd3e2; margin: 0; }
+      pre .c { color: #58627a; } pre b { color: var(--molten); font-weight: 400; }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .cap { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 10px; letter-spacing: .04em; }
+
+      footer { padding: 46px 0 70px; border-top: 1px solid var(--rule); color: var(--muted);
+        font-family: var(--mono); font-size: 13px; }
+
+      @media (max-width: 820px) {
+        .hero { grid-template-columns: 1fr; gap: 34px; } .cols { grid-template-columns: 1fr; }
+        .tier { grid-template-columns: 1fr; gap: 8px; }
+      }
     </style>
   </head>
   <body>
-    <div class="phaseline"></div>
     <div class="wrap">
-      <header>
-        <div class="kicker">liquidus · admin command overlay</div>
-        <h1>Press <span class="slash">⌘J</span>.<br />Jump to anything.</h1>
-        <p class="lede">A command overlay for the Solidus admin. Find an order, a customer, a product — and act — without ever touching the navigation.</p>
-        <div class="cta">
-          <span class="key"><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd> &nbsp;opens it</span>
-          <span class="key">one <span style="color:var(--molten)">&lt;script&gt;</span> · zero backend changes</span>
+      <div class="bar">
+        <span class="mark"><span class="sol">⁄</span> liquidus</span>
+        <span class="pin">pinned · <b>acd092fc90</b></span>
+        <span class="spacer"></span>
+        <span><kbd>⌘</kbd>/<kbd>Ctrl</kbd> <kbd>J</kbd></span>
+      </div>
+
+      <!-- HERO -->
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Command overlay · Solidus admin</div>
+          <h1>Everything in the admin, <em>one keystroke</em> away.</h1>
+          <p>liquidus drops a ⌘J command palette over your Solidus admin — find any order, product, or customer and act, without the menu. Pinned to one contract, and honest about it.</p>
+          <div class="actions">
+            <a class="btn primary" href="#install">Drop it in</a>
+            <a class="btn" href="#boundary">The boundary →</a>
+          </div>
         </div>
 
-        <div class="demo" aria-hidden="true">
-          <div class="q"><span class="caret">›</span> ord</div>
+        <!-- signature: binary phase diagram -->
+        <svg class="diagram" viewBox="0 0 400 300" role="img"
+             aria-label="A binary phase diagram. The molten region above the liquidus curve is unsupported; the two-phase lens between the curves degrades; the solid region below the solidus curve is supported. A marked point sits in the solid region, labelled pinned and supported.">
+          <!-- region fills -->
+          <path d="M40,20 H360 V180 Q200,30 40,60 Z" fill="var(--molten)" opacity="0.08" />
+          <path d="M40,60 Q200,30 360,180 Q200,110 40,60 Z" fill="var(--copper)" opacity="0.10" />
+          <path d="M40,60 Q200,110 360,180 V280 H40 Z" fill="var(--steel)" opacity="0.09" />
+          <!-- axes -->
+          <line x1="40" y1="20" x2="40" y2="280" stroke="var(--rule)" />
+          <line x1="40" y1="280" x2="368" y2="280" stroke="var(--rule)" />
+          <text x="46" y="16">T · contract change ↑</text>
+          <text x="300" y="294">spec drift →</text>
+          <!-- region labels -->
+          <text class="region" x="150" y="40" fill="var(--molten)">LIQUID · unsupported</text>
+          <text class="region" x="150" y="95" fill="var(--copper)">two-phase · degrades</text>
+          <text class="region" x="150" y="240" fill="var(--steel)">SOLID · supported</text>
+          <!-- curves -->
+          <path class="curve liquidus" d="M40,60 Q200,30 360,180" />
+          <path class="curve solidus"  d="M40,60 Q200,110 360,180" />
+          <!-- you-are-here pin, in the solid region -->
+          <g class="youpin">
+            <line x1="215" y1="20" x2="215" y2="280" stroke="var(--muted)" stroke-dasharray="3 4" opacity="0.5" />
+            <circle cx="215" cy="222" r="5.5" fill="var(--steel)" stroke="var(--graphite)" stroke-width="2" />
+            <text x="224" y="219" fill="var(--ink)">your build</text>
+            <text x="224" y="231">acd092fc90 · supported</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- WHAT IT DOES -->
+      <section class="sec">
+        <p class="sec-label">What it does</p>
+        <h2>Type. Match. Jump.</h2>
+        <p class="say">The command surface is derived mechanically from the Solidus OpenAPI contract — every resource tag becomes a command, no hand-curated menu. Record lookups hit your admin's own API; every result panel is stamped with where it came from.</p>
+        <div class="palette" aria-hidden="true">
+          <div class="q"><span class="c">›</span> ord</div>
           <ul>
             <li class="on"><span class="tag">order</span><span class="t">R123456789</span><span class="s">complete</span></li>
             <li><span class="tag">order</span><span class="t">R987654321</span><span class="s">payment</span></li>
             <li><span class="tag">nav</span><span class="t">Orders</span><span class="s">index</span></li>
           </ul>
-          <div class="foot">source <b>solidus-live</b> · spec acd092fc90 · backend live</div>
-        </div>
-      </header>
-    </div>
-
-    <div class="wrap">
-      <section>
-        <h2>Why it's different</h2>
-        <div class="grid">
-          <div class="card"><h3>The contract is the menu</h3><p>Every command is derived <em>mechanically</em> from the Solidus OpenAPI spec — all 33 resource tags, zero hand-curated taxonomy. New tag upstream, new command. No drift.</p></div>
-          <div class="card"><h3>Pure third-party JS</h3><p>No Solidus core patch, no gem, no fork. One injected script. Layers onto the admin you already run.</p></div>
-          <div class="card"><h3>Never bare data</h3><p>Every result panel carries a governance tuple — source, pinned spec SHA, backend — so mock data is never mistaken for a live store.</p></div>
-          <div class="card"><h3>Keyboard, all the way down</h3><p>Fuzzy match, frecency-ranked recents, <kbd>↑</kbd><kbd>↓</kbd><kbd>↵</kbd>, <kbd>⌥1–9</kbd> to jump. Modal dialog + ARIA combobox — screen-reader clean.</p></div>
+          <div class="prov">source <b>solidus-live</b> · spec acd092fc90 · backend live</div>
         </div>
       </section>
 
-      <section>
-        <h2>Install in ten seconds</h2>
-        <div class="tabs"><span class="pill sel">Inject a &lt;script&gt;</span><span class="pill">or paste in the console</span></div>
-        <pre><span class="c">&lt;!-- drop this right after &lt;body&gt; in your Solidus admin layout --&gt;</span>
-&lt;script&gt;
-  window.LIQUIDUS_OVERLAY = { baseUrl: "", bearer: "&lt;your-admin-token&gt;", backend: "live" };
-&lt;/script&gt;
-&lt;script src="https://<b>your-overlay</b>.workers.dev/overlay.bundled.js"&gt;&lt;/script&gt;</pre>
-        <p style="color:var(--muted);font-size:14px">…or open the admin, hit the dev console, and paste the contents of <code style="font-family:var(--mono)">overlay.bundled.js</code>. Self-contained: it brings its own styles and command registry.</p>
+      <!-- THE BOUNDARY -->
+      <section class="sec" id="boundary">
+        <p class="sec-label">The boundary</p>
+        <h2>Pinned to a phase, not a promise.</h2>
+        <p class="say" style="margin-bottom:30px">A Solidus admin's DOM and API will change shape over time — that's a phase change, not a bug. liquidus supports exactly the contract it was cut against. No autoupdate, no silent breakage. When Solidus crosses the line, we cut a new build; your version stays solid.</p>
+        <div class="matrix">
+          <div class="tier solid">
+            <div class="phase">Solid<small>supported</small></div>
+            <p class="desc">The contract this build was cut against — <code>Solidus OAS acd092fc90</code>. Frozen and tested. This is what you run.</p>
+          </div>
+          <div class="tier mushy">
+            <div class="phase">Two-phase<small>degrades</small></div>
+            <p class="desc">Additive drift — new optional fields, extra endpoints. Still runs, unverified. Commands that don't exist simply don't appear; nothing crashes.</p>
+          </div>
+          <div class="tier molten">
+            <div class="phase">Molten<small>unsupported</small></div>
+            <p class="desc">A changed contract shape — renamed or removed fields, a new auth scheme. Out of scope by design. Get the build cut for that SHA instead of hoping this one still fits.</p>
+          </div>
+        </div>
       </section>
 
-      <section>
-        <h2>The phase metaphor, doing real work</h2>
-        <p style="color:var(--muted);max-width:62ch">The <em>solidus</em> is the temperature boundary below which an alloy is fully solid; the <em>liquidus</em>, the boundary above which it's fully molten. This overlay lives in the molten phase — it runs against a <strong>contract</strong>, before any backend has solidified. Commands come from the spec; data comes from whatever instance you point it at.</p>
+      <!-- INSTALL -->
+      <section class="sec" id="install">
+        <p class="sec-label">Install</p>
+        <h2>One script. Zero backend changes.</h2>
+        <p class="say" style="margin-bottom:26px">Pure third-party JS. No gem, no fork, no Solidus core patch. It talks only to your admin's own origin.</p>
+        <div class="cols">
+          <div>
+            <p class="cap">— inject after &lt;body&gt;</p>
+            <pre><span class="c">&lt;!-- your Solidus admin layout --&gt;</span>
+&lt;script&gt;window.LIQUIDUS_OVERLAY={backend:"live"}&lt;/script&gt;
+&lt;script src="https://<b>your-overlay</b>.workers.dev
+             /overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
+          </div>
+          <div>
+            <p class="cap">— or paste in the console</p>
+            <pre><span class="c">// open the admin, open devtools,</span>
+<span class="c">// paste overlay.bundled.js, press ⌘J.</span>
+<span class="c">// self-contained: own styles +</span>
+<span class="c">// embedded, spec-pinned registry.</span></pre>
+          </div>
+        </div>
       </section>
+
+      <footer>
+        liquidus · contract-only command overlay · pinned to Solidus OpenAPI <span style="color:var(--steel)">acd092fc90</span> · supports one phase, honestly.
+      </footer>
     </div>
-
-    <div class="wrap"><footer>
-      liquidus-overlay · contract-only, pinned to Solidus OpenAPI <b style="color:var(--muted)">acd092fc90</b> · a build-repo experiment against the <code>aygp-dr/liquidus</code> spec.
-    </footer></div>
-    <div class="phaseline"></div>
   </body>
 </html>

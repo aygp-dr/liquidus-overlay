@@ -50,6 +50,14 @@ verify: ## Smoke-test a running harness (expects `make serve` in another shell)
 	test $$(curl -s -H "$$B" http://localhost:$(PORT)/products | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>process.stdout.write(String(JSON.parse(d).data.length)))") -ge 1 \
 	  && echo "lookup /products returns rows OK"
 
+.PHONY: site
+site: ## Preview the marketing page locally (http://localhost:8080)
+	cd site && python3 -m http.server 8080
+
+.PHONY: site-deploy
+site-deploy: ## Deploy the marketing page to Cloudflare Pages (PUBLISHES)
+	npx --yes wrangler pages deploy site --project-name liquidus-overlay-site
+
 .PHONY: cf-dev
 cf-dev: bundle ## Serve the overlay from a local Cloudflare Worker (wrangler dev)
 	cd cloudflare && npx --yes wrangler dev
