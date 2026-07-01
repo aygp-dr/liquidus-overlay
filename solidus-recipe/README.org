@@ -20,7 +20,7 @@ via a =Deface= override so you don't fork the gem view):
     backend: "live"
   };
 </script>
-<script src="https://YOUR-OVERLAY.workers.dev/overlay.bundled.js" defer></script>
+<script src="https://liquidus-overlay.equinox-yak.workers.dev/overlay.bundled.js" defer></script>
 #+end_src
 
 The =baseUrl: ""= means the overlay calls the admin's own API at the same origin,
@@ -36,7 +36,7 @@ Press =Cmd/Ctrl-J=. Good for trying it on an admin you can't redeploy.
 * 3. Bookmarklet (client-side, repeatable)
 
 #+begin_src javascript
-javascript:(function(){var s=document.createElement('script');s.src='https://YOUR-OVERLAY.workers.dev/overlay.bundled.js';document.body.appendChild(s);})();
+javascript:(function(){var s=document.createElement('script');s.src='https://liquidus-overlay.equinox-yak.workers.dev/overlay.bundled.js';document.body.appendChild(s);})();
 #+end_src
 
 * Hosting the asset (Cloudflare)

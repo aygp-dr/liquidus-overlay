@@ -37,13 +37,17 @@ const prelude = `/* liquidus-overlay bundle — spec ${sha.slice(0, 10)} — sel
 })();
 `;
 
+const bundled = prelude + "\n" + js;
 const dist = path.join(root, "dist");
 fs.mkdirSync(dist, { recursive: true });
-fs.writeFileSync(path.join(dist, "overlay.bundled.js"), prelude + "\n" + js);
+fs.writeFileSync(path.join(dist, "overlay.bundled.js"), bundled);
 // stage raw assets too, so a host can serve them individually if preferred
 fs.writeFileSync(path.join(dist, "overlay.js"), js);
 fs.writeFileSync(path.join(dist, "overlay.css"), css);
 fs.writeFileSync(path.join(dist, "registry.json"), JSON.stringify(registry, null, 2));
+// also stage the bundle INTO the marketing site so the deployed origin serves
+// it at /overlay.bundled.js — one deploy hosts both the page and the overlay.
+fs.writeFileSync(path.join(root, "site", "overlay.bundled.js"), bundled);
 
 const kb = (fs.statSync(path.join(dist, "overlay.bundled.js")).size / 1024).toFixed(1);
 console.log(`dist/overlay.bundled.js: ${kb} kB, registry ${registry.commandCount} commands @ ${sha.slice(0, 10)}`);

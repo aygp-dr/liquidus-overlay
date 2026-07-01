@@ -128,7 +128,7 @@
           <p>liquidus is a ⌘J command surface over the Solidus admin — derived from the API specification, refined against one pinned contract. Its states are modeled in TLA+ and checked.</p>
           <div class="actions">
             <a class="btn primary" href="#install">Install</a>
-            <a class="btn" href="https://liquidus-overlay.equinox-yak.workers.dev/#verify">The specification →</a>
+            <a class="btn" href="#verify">The specification →</a>
           </div>
         </div>
 
@@ -233,14 +233,16 @@
             <p class="cap">— inject after &lt;body&gt;</p>
             <pre><span class="c">&lt;!-- your Solidus admin layout --&gt;</span>
 &lt;script&gt;window.LIQUIDUS_OVERLAY = { backend: "live" }&lt;/script&gt;
-&lt;script src="https://<b>your-overlay</b>.workers.dev/overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
+&lt;script src="https://liquidus-overlay.equinox-yak.workers.dev/overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
           </div>
           <div>
-            <p class="cap">— or paste in the console</p>
-            <pre><span class="c">// open the admin, open devtools,</span>
-<span class="c">// paste overlay.bundled.js, press ⌘J.</span>
-<span class="c">// self-contained: own styles +</span>
-<span class="c">// embedded, spec-pinned registry.</span></pre>
+            <p class="cap">— or paste in the devtools console</p>
+            <pre>(() =&gt; {
+  <span class="c">// loads the hosted, spec-pinned bundle</span>
+  const s = document.createElement("script");
+  s.src = "https://liquidus-overlay.equinox-yak.workers.dev/overlay.bundled.js";
+  document.body.appendChild(s);
+})();</pre>
           </div>
         </div>
       </section>
