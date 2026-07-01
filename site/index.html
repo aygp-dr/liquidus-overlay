@@ -99,7 +99,7 @@
       pre { background: #070a0f; border: 1px solid var(--rule); border-radius: 12px; padding: 18px; overflow-x: auto;
         font-family: var(--mono); font-size: 13px; line-height: 1.6; color: #ccd3e2; margin: 0; }
       pre .c { color: #58627a; } pre b { color: var(--molten); font-weight: 400; }
-      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .cols { display: grid; grid-template-columns: 1fr; gap: 6px; }
       .cap { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 10px; letter-spacing: .04em; }
 
       footer { padding: 46px 0 70px; border-top: 1px solid var(--rule); color: var(--muted);
@@ -236,7 +236,7 @@
 &lt;script src="https://liquidus-overlay.equinox-yak.workers.dev/overlay.bundled.js" defer&gt;&lt;/script&gt;</pre>
           </div>
           <div>
-            <p class="cap">— or paste in the devtools console</p>
+            <p class="cap" style="margin-top:22px">— or paste in the devtools console</p>
             <pre>(() =&gt; {
   <span class="c">// loads the hosted, spec-pinned bundle</span>
   const s = document.createElement("script");
