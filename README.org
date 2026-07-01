@@ -1,0 +1,63 @@
+#+TITLE: liquidus-overlay — admin command overlay (build repo)
+#+OPTIONS: toc:2 num:nil
+
+A build/validation repo against the =aygp-dr/liquidus= spec. It builds the
+*Live-Solidus admin command overlay* that the public spec lists as a v0
+*non-goal* — and, by building it, grades that non-goal. See [[file:FEEDBACK.md]].
+
+The pinned spec inputs are preserved verbatim under [[file:spec-input/]]
+(=README.org=, =spec.org=, =CLAUDE.md= — copy-only, never edited; changes feed
+back through =FEEDBACK.md=).
+
+* What it is
+
+A pure third-party JS overlay for the Solidus admin. Press =Cmd/Ctrl-J=, fuzzy-match
+a command or resource, jump to any record — no menu navigation. The command
+registry is derived *mechanically from the pinned OpenAPI contract* (33 tags →
+commands); record data comes from the live admin API at the same origin.
+
+- *No Solidus core coupling* — one injected =<script>=, no gem, no fork.
+- *Contract-derived* — =registry.json= is generated from =spec/solidus-api.oas.yml=; the overlay ships zero hardcoded Solidus knowledge.
+- *Governance tuple on every panel* — source · pinned spec SHA · backend. Never bare data.
+
+* Layout
+
+| Path              | What                                                              |
+|-------------------+------------------------------------------------------------------|
+| =overlay/=        | the overlay itself — =overlay.js= (pure IIFE) + =overlay.css=     |
+| =spec/=           | vendored Solidus OpenAPI, pinned by =SPEC_SHA=                    |
+| =harness/=        | same-origin dev harness (registry builder, no-dep server, bundle) |
+| =dist/=           | =gmake bundle= output — the paste-able self-contained overlay     |
+| =cloudflare/=     | Worker + =wrangler.toml= to host the overlay asset with CORS      |
+| =solidus-recipe/= | how to inject the =<script>= into a real =solidus_admin=          |
+| =site/=           | marketing/landing page (deployable static)                       |
+| =spec-input/=     | the three pinned spec files, verbatim (copy-only input)          |
+
+* Quickstart
+
+#+begin_src bash
+gmake install          # harness deps (js-yaml)
+gmake registry         # build registry.json from the pinned spec
+gmake serve            # http://localhost:5173  — press Cmd/Ctrl-J
+gmake verify           # (other shell) smoke-test health / F4 401 / lookup rows
+gmake bundle           # -> dist/overlay.bundled.js (paste-able)
+#+end_src
+
+The harness serves a fake =solidus_admin= shell plus the overlay, and answers
+=/products=, =/orders/mine=, =/users= from preview fixtures (no Solidus boots on
+this box). Point =baseUrl= at a real admin origin — or the Prism mock (=gmake
+mock=, :4010) — and the same overlay drives it unchanged.
+
+* Delivery
+
+Two ways to layer it into a running admin — see [[file:solidus-recipe/README.org]]:
+
+1. *Script tag* — host =dist/overlay.bundled.js= (=gmake cf-dev= / =cf-deploy=) and add one =<script src=…>= after =<body>=.
+2. *Console paste* — paste =dist/overlay.bundled.js= into the admin's dev console. Self-contained.
+
+* Status
+
+Verified via the harness: registry builds (33 tags → 38 commands), F4 bearer-presence
+enforced (401→200), spec-derived lookup paths return rows, bundle self-contained.
+Not yet exercised against a live Solidus instance — the one acceptance step a stateless
+mock cannot cover (see [[file:FEEDBACK.md]] §Refutation firings).

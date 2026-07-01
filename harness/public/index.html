@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>liquidus overlay — fake solidus_admin shell</title>
+    <link rel="stylesheet" href="/overlay/overlay.css" />
+    <style>
+      body { font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; margin: 0; color: #1b1e24; background: #f4f5f7; }
+      header { background: #16181d; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 14px; }
+      header .brand { font-weight: 700; letter-spacing: .02em; }
+      header .hint { margin-left: auto; font-size: 13px; opacity: .8; }
+      main { padding: 28px 20px; max-width: 920px; }
+      .card { background: #fff; border: 1px solid #e6e8ec; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+      kbd { font: 12px ui-monospace, monospace; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; }
+      code { background: #eef0f3; padding: 1px 5px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">Solidus Admin</span>
+      <span>Orders</span><span>Products</span><span>Promotions</span><span>Users</span>
+      <span class="hint">press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>J</kbd></span>
+    </header>
+    <main>
+      <div class="card">
+        <h1>Fake <code>solidus_admin</code> shell</h1>
+        <p>This page stands in for a real Solidus admin so the overlay can be exercised
+          where no Solidus boots. Press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>J</kbd> to open the command overlay.</p>
+        <p>The overlay's command registry is derived <em>mechanically from the pinned OpenAPI
+          spec</em> (33 tags → commands). Record lookups hit the <strong>same-origin</strong>
+          <code>/api/v2/platform/*</code> — here backed by preview fixtures; in a real deployment,
+          the live admin API. No mock server sits on the overlay's path.</p>
+        <p>Try: type <code>ord</code>, pick <em>Find orders</em>, then type a query. Every result
+          panel shows a governance tuple (source · spec SHA · backend) — never bare data.</p>
+      </div>
+    </main>
+
+    <!-- injected config: in a real admin an initializer emits this block -->
+    <script>
+      window.LIQUIDUS_OVERLAY = {
+        baseUrl: "",                    // same origin; endpoint paths come from the spec
+        bearer: "liquidus-dev-stub",    // presence-only under the contract (F4)
+        registryUrl: "/registry.json",  // built from the spec by `npm run registry`
+        backend: "preview",             // harness data is fixtures, not a live store
+        trigger: { key: "j", meta: true, ctrl: true }
+        // To drive the Prism contract-mock instead of preview fixtures:
+        //   baseUrl: "http://localhost:4010", backend: "prism-mock"
+      };
+    </script>
+    <script src="/overlay/overlay.js"></script>
+  </body>
+</html>

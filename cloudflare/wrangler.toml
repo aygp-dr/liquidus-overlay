@@ -1,0 +1,14 @@
+# Hosts the overlay assets on a Cloudflare Worker so a Solidus admin can inject
+#   <script src="https://<your-worker>.workers.dev/overlay.bundled.js"></script>
+# right after <body>, or paste dist/overlay.bundled.js straight into the console.
+#
+#   make bundle      # produce ../dist
+#   make cf-dev      # wrangler dev (local, safe)
+#   make cf-deploy   # wrangler deploy (PUBLISHES; run `wrangler login` first)
+name = "liquidus-overlay"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"

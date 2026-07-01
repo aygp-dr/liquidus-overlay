@@ -1,0 +1,7 @@
+node_modules/
+dist/
+harness/public/registry.json
+.wrangler/
+.DS_Store
+npm-debug.log*
+*.log

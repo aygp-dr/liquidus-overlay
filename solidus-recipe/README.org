@@ -1,0 +1,60 @@
+#+TITLE: Injecting the overlay into a running solidus_admin
+#+OPTIONS: toc:nil num:nil
+
+Three ways to layer =overlay.bundled.js= into a live Solidus admin. All are pure
+third-party JS — none patches Solidus core.
+
+* 1. Script tag in the admin layout (recommended for a deployment)
+
+Add one line after =<body>= in the admin layout. In Solidus =solidus_admin= the
+layout is =app/views/layouts/solidus_admin/application.html.erb= (or override it
+via a =Deface= override so you don't fork the gem view):
+
+#+begin_src erb
+<%# app/overrides/solidus_admin/add_liquidus_overlay.html.erb.deface %>
+<%# insert_after 'erb[loud]:contains("javascript_include_tag")' %>
+<script>
+  window.LIQUIDUS_OVERLAY = {
+    baseUrl: "",                 // same origin as the admin
+    bearer: "<%= current_solidus_admin_user&.spree_api_key %>", // or ride the session
+    backend: "live"
+  };
+</script>
+<script src="https://YOUR-OVERLAY.workers.dev/overlay.bundled.js" defer></script>
+#+end_src
+
+The =baseUrl: ""= means the overlay calls the admin's own API at the same origin,
+so it inherits the logged-in session — no separate token needed if the platform
+API accepts the session.
+
+* 2. Console paste (zero server changes, per-session)
+
+Open the admin, open the browser dev console, paste the entire contents of
+=dist/overlay.bundled.js=. It is self-contained (own CSS + embedded registry).
+Press =Cmd/Ctrl-J=. Good for trying it on an admin you can't redeploy.
+
+* 3. Bookmarklet (client-side, repeatable)
+
+#+begin_src javascript
+javascript:(function(){var s=document.createElement('script');s.src='https://YOUR-OVERLAY.workers.dev/overlay.bundled.js';document.body.appendChild(s);})();
+#+end_src
+
+* Hosting the asset (Cloudflare)
+
+#+begin_src bash
+gmake bundle       # -> dist/overlay.bundled.js  (+ overlay.js/css/registry.json)
+gmake cf-dev       # wrangler dev — serves it locally with CORS
+gmake cf-deploy    # wrangler deploy — PUBLISHES (run `wrangler login` first)
+#+end_src
+
+The Worker (=cloudflare/worker.js=) serves the staged =dist/= assets with
+=Access-Control-Allow-Origin: *= and a 5-minute cache, so the script loads
+cross-origin from any admin. The overlay itself still talks only to the admin
+page's *own* origin for data — the Worker hosts the script, nothing more.
+
+* A note on the trigger
+
+=Cmd-J= collides with Chrome's "show downloads". The overlay claims the key in
+the capture phase, but you can rebind: set
+=window.LIQUIDUS_OVERLAY.trigger = {key:"k", meta:true, ctrl:true}= before the
+script loads to use =Cmd/Ctrl-K= instead.

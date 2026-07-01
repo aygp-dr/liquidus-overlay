@@ -1,0 +1,15 @@
+{
+  "name": "liquidus-overlay-harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Same-origin dev harness for the liquidus admin command-overlay. Registry is derived from the pinned OpenAPI spec; data is the live Solidus platform API (preview fixtures here, since no Solidus boots on this box).",
+  "scripts": {
+    "registry": "node build-registry.mjs",
+    "serve": "node server.mjs",
+    "dev": "npm run registry && npm run serve"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}
