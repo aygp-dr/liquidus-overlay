@@ -8,3 +8,16 @@ npm-debug.log*
 formal/states/
 formal/*.old
 formal/MC*
+
+# deploy secrets / credentials — never commit
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.cloudflare/
+CLOUDFLARE_API_TOKEN
+CF_API_TOKEN
