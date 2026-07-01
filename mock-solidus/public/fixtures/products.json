@@ -1,0 +1,8 @@
+{
+  "data": [
+    { "id": "1", "type": "product", "attributes": { "name": "Solidus T-Shirt", "sku": "SOL-TSHIRT", "price": "19.99" } },
+    { "id": "2", "type": "product", "attributes": { "name": "Ruby Mug", "sku": "RUBY-MUG", "price": "12.00" } },
+    { "id": "3", "type": "product", "attributes": { "name": "Checkout Hoodie", "sku": "CO-HOODIE", "price": "54.00" } }
+  ],
+  "meta": { "preview": true, "count": 3 }
+}

@@ -8,8 +8,9 @@ HARNESS    := harness
 SPEC       := spec/solidus-api.oas.yml
 SPEC_SHA   := $(shell cat spec/SPEC_SHA 2>/dev/null)
 DIST       := dist
-PORT       ?= 5173
-MOCK_PORT  ?= 4010
+PORT         ?= 5173
+MOCK_PORT    ?= 4010
+SOLIDUS_PORT ?= 3000
 
 .DEFAULT_GOAL := help
 
@@ -35,6 +36,11 @@ serve: registry ## Serve the fake solidus_admin shell + overlay (same-origin pre
 .PHONY: mock
 mock: ## Run the Prism contract-mock on :$(MOCK_PORT) (optional, contract-true data)
 	npx --yes @stoplight/prism-cli@5 mock --port $(MOCK_PORT) --cors --dynamic $(SPEC)
+
+.PHONY: mock-solidus
+mock-solidus: ## Run the mock Solidus admin, LAN-reachable, for testing the install
+	@echo "open http://192.168.86.22:$(SOLIDUS_PORT)/ and paste the console loader"
+	PORT=$(SOLIDUS_PORT) HOST=0.0.0.0 node mock-solidus/server.mjs
 
 .PHONY: bundle
 bundle: registry ## Build the paste-able self-contained overlay ($(DIST)/overlay.bundled.js)

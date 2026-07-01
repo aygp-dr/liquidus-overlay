@@ -1,0 +1,8 @@
+{
+  "data": [
+    { "id": "1", "type": "order", "attributes": { "number": "R123456789", "state": "complete", "email": "jane@example.com", "total": "129.99" } },
+    { "id": "2", "type": "order", "attributes": { "number": "R987654321", "state": "payment", "email": "kai@example.com", "total": "42.00" } },
+    { "id": "3", "type": "order", "attributes": { "number": "R555000111", "state": "cart", "email": "sam@example.com", "total": "8.50" } }
+  ],
+  "meta": { "preview": true, "count": 3 }
+}
