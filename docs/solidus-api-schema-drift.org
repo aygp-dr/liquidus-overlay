@@ -1,0 +1,113 @@
+#+TITLE: Solidus API / OpenAPI schema drift (2019–2025)
+#+OPTIONS: toc:2 num:nil
+
+Git-confirmed history of the Solidus REST API contract and its OpenAPI spec
+(=api/openapi/solidus-api.oas.yml= in =solidusio/solidus=). Sourced from the
+file's full commit history via the GitHub API, corroborated by release notes and
+a live Solidus 4.7.0 boot. This grades the =liquidus= spec's provenance claims —
+see [[file:../FEEDBACK.md]] §3.
+
+* Headline: the v2 storefront/platform split is Spree's, not Solidus's
+
+Solidus forked Spree 2.4 (Aug 2015) *before* Spree's JSON:API work and never
+adopted the =/api/v2/storefront= + =/api/v2/platform= generations. Confirmed two
+ways:
+
+- =api/config/routes.rb= mounts everything under a single flat, *unversioned*
+  =namespace :api= — bare resources (=/products=, =/orders/mine=, =/variants=, …).
+- The repo tree has *zero* paths matching =storefront=, =platform=, or =api/v2=.
+- A real Solidus 4.7.0 instance serves exactly =/api/*= (=/api/products=,
+  =/api/orders=) — no =/api/v2/*= routes exist to square against.
+
+So =solidus-api.oas.yml= documents Solidus's *one and only* REST API: historically
+Spree's RABL "v1" surface, converted to JBuilder in Solidus 2.4/2.5. It is neither
+storefront-only nor platform-only — a single flat file mixing storefront-style
+(=/orders/mine=, =/products=) and admin-style (=/stock_locations=, =/users=,
+=/config=, =/taxonomies=) resources under two security schemes.
+
+* Timeline
+
+| Date       | Event                                                                    | Source        |
+|------------+--------------------------------------------------------------------------+---------------|
+| ~2012      | Spree API v1 in RABL                                                      | web (approx)  |
+| 2015-08-11 | Solidus 1.0.0 forks Spree 2.4; inherits RABL API + bearer key & order-token | web        |
+| 2018       | Solidus 2.4/2.5: RABL → JBuilder (compatible response shapes)             | web           |
+| 2019-07-04 | *OpenAPI first introduced* — commit =53470067dd= (PR #3252), =openapi/api.oas2.yml=, *Swagger/OpenAPI 2.0* | git |
+| ~2019-07   | Ships in Solidus 2.9.0                                                    | web           |
+| 2019-09-02 | Moved to =api/openapi/api.oas2.yml= (=94fa952bc2=)                        | git           |
+| 2020-04-17 | *OAS 2.0 → OpenAPI 3.0.3*, renamed =solidus-api.oas.yml= (=1aa0acf68f=)   | git           |
+| 2021–2023  | Solidus 3.0 → 4.0: attribute-level tweaks only, no new API generation     | git + web     |
+| 2025-02    | Latest spec commit =acd092fc90= (variant GTIN/condition) — *the pin*      | git           |
+
+* How much the contract drifted (2019 origin → current master)
+
+Remarkably little.
+
+| Dimension       | 2019 (OAS 2.0) | Current (3.0.3) | Net change                                  |
+|-----------------+----------------+-----------------+---------------------------------------------|
+| Paths           | 25             | 25              | *0* — identical set, none added/removed      |
+| Tags            | 32             | 33              | +1 (Customer returns, =90c4571a9a=, 2020-05) |
+| Schemas         | 67             | 67              | net 0 (−checkout-input,−jstree; +customer-return,+input) |
+| =version= field | ='1.0'=        | ='1.0'=         | never bumped                                |
+
+** Security schemes — two throughout; one representation change
+
+| Scheme        | 2019                                     | Current                    |
+|---------------+------------------------------------------+----------------------------|
+| =api-key=     | =apiKey=, name =Authorization=, in header | =http=, scheme =bearer=    |
+| =order-token= | =apiKey=, =X-Spree-Order-Token=, header   | unchanged                  |
+
+The =api-key= change (=52386c4f77=, 2023-02-20) is a *spec-representation*
+modernization, not a wire break — it still resolves to =Authorization: Bearer
+<key>=. Related: =cbfe000536= (2023-02-28) removed order-token as an auth option
+for the current-order endpoints.
+
+** Attribute-level churn (the bulk of the 58 tracked commits)
+
+Documentation-fidelity work inside existing schemas, not contract expansion:
+
+- 2021 request-body correctness sweep (~25 commits) — made documented request
+  bodies match real permitted attributes across products, variants, orders,
+  payments, addresses, line items, shipments, zones, taxons, users.
+- Variant enrichment: =tax_category_id= (2022-06), =shipping_category= (2022-11),
+  =GTIN=/=condition= (2025-02, =acd092fc90=).
+- Removals: product =permalink= (2021-04), deprecated coupon-code from order
+  input (2021-05), =eligible= (2024-06), address =firstname/lastname/full_name= →
+  =name=.
+- Deprecation→removal (2022→2023): nested option_type→option_value routes and
+  duplicated variant routes were deprecated in 2022, removed in 2023 at the 4.0
+  boundary — the closest thing to a breaking change, scoped to already-deprecated
+  surfaces.
+
+* Breaking changes by major version
+
+No documented wire-breaking auth/schema change appears at any major boundary
+(confirmed by the stable path/tag/schema counts):
+
+- *1.x* (2015): RABL API inherited; bearer key + order-token already present.
+- *2.x* (2016–2020): RABL→JBuilder (compatible); OpenAPI docs added (2.9); OAS
+  2.0→3.0.3. No auth break.
+- *3.x* (2021+): OAS 3.0.3 in tree; no new API generation.
+- *4.x* (2023+): deprecated duplicate/nested routes removed; =permalink=/=eligible=
+  dropped — scoped to deprecated surfaces.
+
+* Bottom line
+
+Over its full history the Solidus API contract has *barely drifted*: same 25
+paths, +1 tag, net-zero schema count, unchanged =version:'1.0'=, two stable auth
+schemes (one cosmetically re-encoded in 2023). The visible churn is attribute-
+level fidelity, not structure. The single biggest event is a *format* migration
+(Swagger 2.0 → OpenAPI 3.0.3, 2020), not a contract change.
+
+For a toolkit "pinned to one contract version," this is reassuring: the base you
+pin at =acd092fc90= is the same shape it has been for years, and the =v2/platform=
+framing simply does not apply to Solidus.
+
+* Impact on the liquidus spec
+
+- =spec.org= §Provenance's "103 path templates … =/api/v2/platform= and
+  =/api/v2/storefront=" is *wrong* — imported from Spree. Solidus has one flat
+  unversioned =/api= (25 paths). Fixtures F1/F4 MUST target =/api/products=.
+- The overlay's spec-derived registry needs *no regeneration* for a live Solidus —
+  the bare OAS paths equal Solidus's real paths minus the =/api= mount prefix, so
+  =SPREE_URL="/api"= (with =SPREE_TOKEN=) is the only wiring needed.

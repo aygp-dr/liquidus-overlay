@@ -25,12 +25,17 @@ http
     if (urlPath === "/" || urlPath === "/index.html")
       return send(res, 200, "text/html; charset=utf-8", fs.readFileSync(path.join(PUBLIC, "index.html")));
     if (urlPath === "/health") return send(res, 200, "application/json", '{"ok":true,"mock":"solidus"}');
+    if (urlPath === "/overlay.bundled.js")
+      return send(res, 200, "text/javascript; charset=utf-8", fs.readFileSync(path.join(PUBLIC, "overlay.bundled.js")));
 
     // everything else is treated as the platform API. Presence-only bearer (F4).
     if (!/^Bearer\s+.+/i.test(req.headers["authorization"] || ""))
       return send(res, 401, "application/json", JSON.stringify({ error: "unauthorized" }));
 
-    const seg = urlPath.split("/").filter(Boolean)[0] || "";
+    // Solidus mounts its single flat API at /api — accept both /products and
+    // /api/products so SPREE_URL="/api" behaves like a real Solidus.
+    const norm = urlPath.replace(/^\/api(?=\/)/, "");
+    const seg = norm.split("/").filter(Boolean)[0] || "";
     const fx = path.join(PUBLIC, "fixtures", `${seg}.json`);
     if (fs.existsSync(fx)) return send(res, 200, "application/json", fs.readFileSync(fx));
     // any other contract resource: graceful empty set, never a 404 that breaks the overlay

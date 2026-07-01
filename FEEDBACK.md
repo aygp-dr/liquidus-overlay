@@ -43,11 +43,29 @@ This is a requirements-clarity report, not a build diary.
   templates … two security schemes … `/api/v2/platform` and `/api/v2/storefront`"
   (fixtures F1/F4 use those prefixes). The **vendored OAS at the pinned SHA has
   25 bare path templates, no `servers` block, and no `platform`/`storefront`
-  prefix** (`/products`, `/orders/mine`, `/users`, …). Either the "103" count
-  and the `/api/v2/*` prefixes describe a different file/version than the one at
-  `api/openapi/solidus-api.oas.yml@acd092fc`, or the provenance is stale. The
-  registry and overlay were built from the **actual vendored file**; F1/F4 as
-  written would not resolve against it.
+  prefix** (`/products`, `/orders/mine`, `/users`, …).
+
+  **Root cause — git-confirmed (solidusio/solidus history + a live Solidus 4.7.0
+  boot):** the `/api/v2/storefront` + `/api/v2/platform` split is **Spree's**, not
+  Solidus's. Solidus forked Spree 2.4 (2015) *before* Spree's JSON:API work and
+  never adopted v2 — `api/config/routes.rb` mounts one flat, unversioned
+  `namespace :api`; there are zero `api/v2`/`storefront`/`platform` paths or files
+  anywhere in the repo, and a real Solidus 4.7.0 instance serves exactly `/api/*`
+  (`/api/products`, `/api/orders`, …). The OpenAPI file (first added 2019, Solidus
+  2.9) has held **25 paths / 32→33 tags / net-zero schemas / `version:'1.0'`** for
+  ~6 years; the only auth change is a cosmetic `apiKey/Authorization` →
+  `http/bearer` re-encoding (2023, same wire). The pinned `acd092fc90` is the
+  latest commit touching the file.
+
+  **Spec fix (drives v0.1):** delete the "103 path templates" count and the
+  `/api/v2/platform`/`/api/v2/storefront` prose from §Provenance; state Solidus's
+  single flat unversioned `/api` surface (25 paths, base `/api`). Fixtures F1/F4
+  MUST use `/api/products` (not `/api/v2/storefront/...` or `/api/v2/platform/...`).
+
+  **Consumer impact (none structural):** the registry/overlay were built from the
+  actual vendored file, so their paths are correct. Against a live Solidus the
+  overlay needs only `baseUrl: "/api"` — **no registry regeneration**, because the
+  bare OAS paths already equal Solidus's real paths minus the `/api` mount prefix.
 
 ## 4. Refutation firings
 

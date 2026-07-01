@@ -23,18 +23,22 @@
   if (window.__liqOverlayLoaded) return;
   window.__liqOverlayLoaded = true;
 
+  var G = window.LIQUIDUS_OVERLAY || {};
   var CFG = Object.assign(
     {
       baseUrl: "",
-      apiPrefix: "/api/v2/platform",
       bearer: "liquidus-dev-stub",
       registryUrl: "/overlay/registry.json",
       backend: "live",
       trigger: { key: "j", meta: true, ctrl: true },
       frecencyKey: "liq.frecency.v1",
     },
-    window.LIQUIDUS_OVERLAY || {}
+    G
   );
+  // Spree/Solidus-conventional config: SPREE_URL (API base, e.g. "/api") and
+  // SPREE_TOKEN (spree_api_key). Explicit LIQUIDUS_OVERLAY fields take precedence.
+  if (window.SPREE_URL != null && !("baseUrl" in G)) CFG.baseUrl = window.SPREE_URL;
+  if (window.SPREE_TOKEN != null && !("bearer" in G)) CFG.bearer = window.SPREE_TOKEN;
 
   var registry = { provenance: { source: "?", spec_sha: "?", backend: CFG.backend }, commands: [] };
   var state = { open: false, mode: "command", cmd: null, results: [], sel: 0, lastFocus: null, seq: 0 };

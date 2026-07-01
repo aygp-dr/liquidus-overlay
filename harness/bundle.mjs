@@ -30,8 +30,10 @@ const prelude = `/* liquidus-overlay bundle — spec ${sha.slice(0, 10)} — sel
     document.head.appendChild(s);
   }
   window.__LIQ_REGISTRY__ = ${JSON.stringify(registry)};
+  // Leave baseUrl/bearer unset so SPREE_URL / SPREE_TOKEN (read by the overlay)
+  // can supply them; explicit LIQUIDUS_OVERLAY fields still win.
   window.LIQUIDUS_OVERLAY = Object.assign(
-    { baseUrl: "", bearer: "liquidus-dev-stub", backend: "live", trigger: { key: "j", meta: true, ctrl: true } },
+    { backend: "live", trigger: { key: "j", meta: true, ctrl: true } },
     window.LIQUIDUS_OVERLAY || {}
   );
 })();

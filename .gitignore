@@ -21,3 +21,4 @@ formal/MC*
 .cloudflare/
 CLOUDFLARE_API_TOKEN
 CF_API_TOKEN
+mock-solidus/public/overlay.bundled.js
